@@ -1005,9 +1005,8 @@
         </div>
         <div class="summary-pair" id="step4-summary"></div>
         <div class="btn-row" style="margin-bottom:8px;">
-          <button type="button" class="btn btn-primary btn-grow" id="btn-step4-pdf">A4 PDFを保存 / 共有</button>
+          <button type="button" class="btn btn-primary btn-grow" id="btn-step4-pdf">PDF保存 / 印刷</button>
           <button type="button" class="btn btn-soft btn-grow" id="btn-step4-preview">A4プレビューを開く</button>
-          <button type="button" class="btn btn-grow" id="btn-step4-print">そのまま印刷</button>
         </div>
         <button type="button" class="btn" style="width:100%;" id="btn-swap-sides">表・裏を入れ替える</button>
       </div>
@@ -1040,8 +1039,7 @@
       <button type="button" class="btn btn-sm" id="btn-close-preview">← 編集に戻る</button>
       <div class="header-actions">
         <button type="button" class="btn btn-sm" id="btn-preview-swap">表・裏入替</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-preview-pdf">PDF保存 / 共有</button>
-        <button type="button" class="btn btn-sm" id="btn-preview-print">印刷</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-preview-pdf">PDF保存 / 印刷</button>
       </div>
     </div>
     <div class="preview-stage" id="preview-stage">
@@ -2312,7 +2310,6 @@
 
         document.getElementById('btn-step4-pdf').addEventListener('click', exportA4Pdf);
         document.getElementById('btn-step4-preview').addEventListener('click', openPreview);
-        document.getElementById('btn-step4-print').addEventListener('click', triggerPrint);
         document.getElementById('btn-swap-sides').addEventListener('click', () => {
           const tmp = state.front; state.front = state.back; state.back = tmp;
           saveState(); renderAll(); showToast('表・裏を入れ替えました');
@@ -2320,7 +2317,6 @@
 
         document.getElementById('btn-close-preview').addEventListener('click', closePreview);
         document.getElementById('btn-preview-pdf').addEventListener('click', exportA4Pdf);
-        document.getElementById('btn-preview-print').addEventListener('click', triggerPrint);
         document.getElementById('btn-preview-swap').addEventListener('click', () => {
           const tmp = state.front; state.front = state.back; state.back = tmp;
           saveState(); renderAll(); openPreview(); showToast('表・裏を入れ替えました');
