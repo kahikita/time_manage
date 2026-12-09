@@ -773,7 +773,6 @@
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
-        overflow: hidden !important;
       }
       .app-header, .stepper-wrap, .main-wrap, .bottom-nav,
       .modal-backdrop, .toast, #preview-screen {
@@ -781,12 +780,16 @@
       }
       #print-mount {
         display: block !important;
-        position: fixed;
-        inset: 0;
-        margin: 0;
-        padding: 0;
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
-      #print-mount .print-sheet { box-shadow: none !important; margin: 0 !important; }
+      #print-mount .print-sheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
     }
   </style>
 </head>
@@ -1552,6 +1555,7 @@
         renderSide('front');
         renderSide('back');
         renderStep4();
+        syncPrintMount();
       }
 
       function setStep(step) {
@@ -1651,10 +1655,18 @@
         document.getElementById('preview-screen').classList.remove('open');
       }
 
-      function triggerPrint() {
+      function syncPrintMount() {
         const mount = document.getElementById('print-mount');
-        mount.innerHTML = buildPrintSheetHtml();
-        setTimeout(() => window.print(), 60);
+        if (mount) mount.innerHTML = buildPrintSheetHtml();
+      }
+
+      function triggerPrint() {
+        if (window.navigator.standalone === true) {
+          showToast('ホーム画面起動中はiOSの仕様で印刷できません。Safariで開いて印刷してください。');
+          return;
+        }
+        syncPrintMount();
+        window.print();
       }
 
       function syncSideTimes(side) {
@@ -1941,6 +1953,7 @@
           saveState(); renderAll(); openPreview(); showToast('表・裏を入れ替えました');
         });
         window.addEventListener('resize', updatePreviewScale);
+        window.addEventListener('beforeprint', syncPrintMount);
 
         document.querySelectorAll('[data-preset]').forEach(btn => {
           btn.addEventListener('click', () => {
