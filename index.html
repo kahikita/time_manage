@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>手帳スケジュール</title>
+  <meta name="application-name" content="手帳スケジュール" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="手帳スケジュール" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #dfe5ec;
+      --border-strong: #cbd5e1;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --accent: #3b6e8c;
+      --accent-dark: #2c5570;
+      --accent-soft: #edf4f8;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn:hover { background: var(--surface-soft); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { font-size: 12px; padding: 6px 10px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-soft { background: var(--accent-soft); border-color: #c8dce8; color: var(--accent-dark); }
+    .btn-soft:hover { background: #e1eef5; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fff; }
+    .btn-danger:hover { background: var(--danger-soft); }
+
+    .stepper-wrap {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .stepper {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 8px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .step-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 7px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.15s;
+    }
+
+    .step-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-tab .step-num {
+      display: inline;
+      font-weight: 700;
+      margin-right: 3px;
+    }
+
+    .main-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; color: var(--text); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      white-space: nowrap;
+    }
+
+    .badge-muted { background: #f1f5f9; color: var(--text-muted); }
+    .help-text { font-size: 12px; color: var(--text-muted); margin: 0 0 10px; }
+    .field-group { margin-bottom: 12px; }
+    .field-group:last-child { margin-bottom: 0; }
+    .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 16px;
+      line-height: 1.4;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 110, 140, 0.15);
+    }
+
+    .textarea { min-height: 76px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-row .btn-grow { flex: 1 1 140px; }
+
+    .ai-box { background: #f5f9fc; border: 1px solid #d2e3ee; }
+
+    .premise-note {
+      font-size: 12px;
+      color: var(--accent-dark);
+      background: #ffffff;
+      border: 1px solid #d6e6f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .slot-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+
+    .slot-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-item.type-anchor { border-left: 4px solid var(--accent); background: #f5f9fc; }
+    .slot-item.type-buffer { border-left: 4px solid #d97706; background: #fffbeb; }
+
+    .slot-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .slot-time-input {
+      width: 112px;
+      min-width: 98px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      -webkit-appearance: none;
+    }
+
+    .slot-time-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 110, 140, 0.15);
+    }
+
+    .slot-controls { display: flex; align-items: center; gap: 4px; }
+
+    .slot-ctrl-btn {
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .slot-ctrl-btn.del { color: var(--danger); border-color: #fecaca; }
+    .slot-row-2 { width: 100%; }
+
+    .slot-text-input {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .slot-text-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 110, 140, 0.15);
+    }
+
+    .slot-row-3 { display: flex; gap: 6px; }
+
+    .pill-btn {
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .pill-btn.active-normal { background: #475569; border-color: #475569; color: #ffffff; }
+    .pill-btn.active-anchor { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .pill-btn.active-buffer { background: #d97706; border-color: #d97706; color: #ffffff; }
+
+    .choice-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .choice-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .choice-btn {
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .choice-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+    .summary-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+    .summary-item {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .summary-side { font-size: 11px; font-weight: 700; color: var(--accent-dark); margin-bottom: 2px; }
+    .summary-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .summary-meta { font-size: 12px; color: var(--text-muted); }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .bottom-nav-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bottom-nav-inner .btn { min-width: 110px; padding: 10px 16px; font-size: 14px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title { font-size: 16px; font-weight: 700; margin: 0; }
+
+    .preset-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      display: block;
+    }
+
+    .preset-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .preset-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .preset-desc { font-size: 12px; color: var(--text-muted); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 80;
+      background: #1e293b;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #preview-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: #e2e8f0;
+      display: none;
+      flex-direction: column;
+    }
+
+    #preview-screen.open { display: flex; }
+
+    .preview-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preview-stage {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px 12px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .preview-tip {
+      font-size: 12px;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      margin-bottom: 14px;
+      max-width: 680px;
+      text-align: center;
+    }
+
+    .preview-scaler {
+      position: relative;
+      transform-origin: top center;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+      background: #ffffff;
+    }
+
+    .print-sheet {
+      width: 297mm;
+      height: 210mm;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: #1e293b;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .print-sheet[data-theme="ice"] {
+      --p-accent: #3b6e8c;
+      --p-accent-bg: #eef5f9;
+      --p-stripe: #f5f9fc;
+      --p-border: #cbd9e4;
+      --p-header-text: #1e3a4c;
+      --p-anchor-bg: #e3eff6;
+      --p-buffer-bg: #fef7e6;
+      --p-buffer-text: #9a5408;
+      --p-defense-bg: #f1f6fa;
+    }
+
+    .print-sheet[data-theme="sage"] {
+      --p-accent: #4c7a62;
+      --p-accent-bg: #eef6f1;
+      --p-stripe: #f5faf7;
+      --p-border: #cddfd4;
+      --p-header-text: #224031;
+      --p-anchor-bg: #e3f0e8;
+      --p-buffer-bg: #fef7e6;
+      --p-buffer-text: #9a5408;
+      --p-defense-bg: #f1f7f3;
+    }
+
+    .print-sheet[data-theme="gray"] {
+      --p-accent: #475569;
+      --p-accent-bg: #f1f5f9;
+      --p-stripe: #f8fafc;
+      --p-border: #cbd5e1;
+      --p-header-text: #1e293b;
+      --p-anchor-bg: #e6ecf3;
+      --p-buffer-bg: #fef7e6;
+      --p-buffer-text: #9a5408;
+      --p-defense-bg: #f1f5f9;
+    }
+
+    .print-sheet[data-theme="beige"] {
+      --p-accent: #8c6d4f;
+      --p-accent-bg: #f7f2ec;
+      --p-stripe: #faf7f3;
+      --p-border: #e0d4c6;
+      --p-header-text: #4a3726;
+      --p-anchor-bg: #efe6dc;
+      --p-buffer-bg: #fef7e6;
+      --p-buffer-text: #9a5408;
+      --p-defense-bg: #f7f3ee;
+    }
+
+    .print-sheet[data-font="sm"] {
+      --p-title-fs: 3.7mm;
+      --p-sub-fs: 2.35mm;
+      --p-time-fs: 2.5mm;
+      --p-text-fs: 2.55mm;
+      --p-def-fs: 2.35mm;
+      --p-row-py: 1.05mm;
+    }
+
+    .print-sheet[data-font="md"] {
+      --p-title-fs: 4.1mm;
+      --p-sub-fs: 2.55mm;
+      --p-time-fs: 2.8mm;
+      --p-text-fs: 2.85mm;
+      --p-def-fs: 2.55mm;
+      --p-row-py: 1.25mm;
+    }
+
+    .print-sheet[data-font="lg"] {
+      --p-title-fs: 4.4mm;
+      --p-sub-fs: 2.75mm;
+      --p-time-fs: 3.05mm;
+      --p-text-fs: 3.1mm;
+      --p-def-fs: 2.75mm;
+      --p-row-py: 1.4mm;
+    }
+
+    .cards-pair {
+      width: 232mm;
+      height: 192mm;
+      position: relative;
+      display: flex;
+      border: 0.35mm dashed #94a3b8;
+    }
+
+    .crop-mark { position: absolute; width: 5mm; height: 5mm; pointer-events: none; }
+    .crop-tl { top: -5mm; left: -5mm; border-right: 0.3mm solid #64748b; border-bottom: 0.3mm solid #64748b; }
+    .crop-tr { top: -5mm; right: -5mm; border-left: 0.3mm solid #64748b; border-bottom: 0.3mm solid #64748b; }
+    .crop-bl { bottom: -5mm; left: -5mm; border-right: 0.3mm solid #64748b; border-top: 0.3mm solid #64748b; }
+    .crop-br { bottom: -5mm; right: -5mm; border-left: 0.3mm solid #64748b; border-top: 0.3mm solid #64748b; }
+
+    .fold-line {
+      position: absolute;
+      left: 50%;
+      top: -5mm;
+      bottom: -5mm;
+      width: 0;
+      border-left: 0.45mm dashed #334155;
+      transform: translateX(-50%);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .fold-label {
+      position: absolute;
+      top: -6.8mm;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 2.3mm;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+      background: #ffffff;
+      padding: 0 1.6mm;
+      letter-spacing: 0.04em;
+    }
+
+    .p-card {
+      width: 116mm;
+      height: 192mm;
+      padding: 4.5mm 5mm 4.2mm;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .p-card-head {
+      background: var(--p-accent-bg);
+      border-bottom: 0.5mm solid var(--p-accent);
+      border-radius: 1.6mm 1.6mm 0 0;
+      padding: 2.4mm 3mm 2.1mm;
+      margin-bottom: 2.2mm;
+      flex-shrink: 0;
+    }
+
+    .p-card-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 2mm; }
+    .p-card-title { font-size: var(--p-title-fs); font-weight: 700; color: var(--p-header-text); line-height: 1.25; margin: 0; }
+    .p-card-sleep { font-size: 2.2mm; font-weight: 600; color: var(--p-accent); white-space: nowrap; }
+    .p-card-sub { font-size: var(--p-sub-fs); color: #475569; margin-top: 0.7mm; line-height: 1.25; }
+
+    .p-schedule {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-top: 0.25mm solid var(--p-border);
+      border-bottom: 0.25mm solid var(--p-border);
+      overflow: hidden;
+    }
+
+    .p-row {
+      display: flex;
+      align-items: center;
+      gap: 2.2mm;
+      padding: var(--p-row-py) 2mm;
+      border-bottom: 0.2mm solid var(--p-border);
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+
+    .p-row:last-child { border-bottom: none; }
+    .p-row:nth-child(even) { background: var(--p-stripe); }
+    .p-row.is-anchor { background: var(--p-anchor-bg); }
+    .p-row.is-buffer { background: var(--p-buffer-bg); }
+
+    .p-time {
+      width: 11.5mm;
+      flex-shrink: 0;
+      font-size: var(--p-time-fs);
+      font-weight: 700;
+      color: var(--p-header-text);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .p-text { flex: 1; font-size: var(--p-text-fs); line-height: 1.28; color: #1e293b; word-break: break-word; }
+    .p-row.is-anchor .p-text { font-weight: 700; }
+
+    .p-tag {
+      flex-shrink: 0;
+      font-size: 2.05mm;
+      font-weight: 700;
+      padding: 0.35mm 1.3mm;
+      border-radius: 0.9mm;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .p-tag-anchor { background: var(--p-accent); color: #ffffff; }
+    .p-tag-buffer { background: #f59e0b; color: #ffffff; }
+
+    .p-defense {
+      margin-top: 2.2mm;
+      background: var(--p-defense-bg);
+      border: 0.3mm solid var(--p-border);
+      border-left: 1.1mm solid var(--p-accent);
+      border-radius: 1.2mm;
+      padding: 2mm 2.6mm;
+      flex-shrink: 0;
+    }
+
+    .p-def-title { font-size: 2.45mm; font-weight: 700; color: var(--p-header-text); margin-bottom: 0.8mm; }
+    .p-def-body { font-size: var(--p-def-fs); line-height: 1.35; color: #334155; white-space: pre-line; }
+
+    .p-reset {
+      margin-top: 1.4mm;
+      padding-top: 1.2mm;
+      border-top: 0.25mm dashed var(--p-border);
+      font-size: var(--p-def-fs);
+      font-weight: 600;
+      color: var(--p-header-text);
+      line-height: 1.3;
+    }
+
+    .sheet-footer-note {
+      position: absolute;
+      bottom: 2.2mm;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 2.2mm;
+      color: #64748b;
+    }
+
+    #print-mount { display: none; }
+
+    @media (max-width: 520px) {
+      .choice-grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .summary-pair { grid-template-columns: 1fr; }
+      .step-tab { font-size: 10.5px; padding: 7px 2px; }
+    }
+
+    @page { size: A4 landscape; margin: 0; }
+
+    @media print {
+      html, body {
+        width: 297mm;
+        height: 210mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+      }
+      .app-header, .stepper-wrap, .main-wrap, .bottom-nav,
+      .modal-backdrop, .toast, #preview-screen {
+        display: none !important;
+      }
+      #print-mount {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        padding: 0;
+      }
+      #print-mount .print-sheet { box-shadow: none !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1 class="app-title">手帳スケジュール</h1>
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" id="btn-open-presets">雛形</button>
+        <button type="button" class="btn btn-sm" id="btn-open-api">API設定</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-open-preview">プレビュー</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="stepper-wrap" aria-label="作成ステップ">
+    <div class="stepper">
+      <button type="button" class="step-tab active" data-step="1"><span class="step-num">1</span>起床・就寝</button>
+      <button type="button" class="step-tab" data-step="2"><span class="step-num">2</span>通常</button>
+      <button type="button" class="step-tab" data-step="3"><span class="step-num">3</span>省エネ</button>
+      <button type="button" class="step-tab" data-step="4"><span class="step-num">4</span>印刷</button>
+    </div>
+  </nav>
+
+  <main class="main-wrap">
+    <section class="step-panel active" id="step-1">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">表面（通常日）の起床・就寝</h2>
+          <span class="badge" id="sleep-badge-front">睡眠目安 7時間00分</span>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="wake-front">起床時刻</label>
+            <select class="select" id="wake-front"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bed-front">就寝時刻</label>
+            <select class="select" id="bed-front"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">裏面（省エネ日）の起床・就寝</h2>
+          <span class="badge" id="sleep-badge-back">睡眠目安 8時間00分</span>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="wake-back">起床時刻</label>
+            <select class="select" id="wake-back"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bed-back">就寝時刻</label>
+            <select class="select" id="bed-back"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="help-text">起床・就寝を変更したあと、下のボタンを押すと表面・裏面のタイムテーブル時刻を自動で合わせます。</p>
+        <button type="button" class="btn btn-soft" style="width:100%;" id="btn-sync-times">この起床・就寝に合わせて表の時刻を自動調整</button>
+      </div>
+    </section>
+
+    <section class="step-panel" id="step-2">
+      <div class="card ai-box">
+        <div class="card-head">
+          <h2 class="card-title">AIで通常日を作成</h2>
+          <span class="badge">Gemini API</span>
+        </div>
+        <div class="premise-note" id="premise-front">前提：起床 6:00 ／ 就寝 23:00</div>
+        <div class="field-group">
+          <textarea class="textarea" id="ai-prompt-front" placeholder="例：在宅勤務の日。朝に英会話20分、午後に集中作業2コマ、夕方に運動30分を入れたい。"></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-grow" id="btn-ai-front">この面を自動作成</button>
+          <button type="button" class="btn btn-soft btn-grow" id="btn-ai-both-from-front">表・裏まとめて自動作成</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">カード見出し（表面）</h2>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="title-front">タイトル</label>
+          <input type="text" class="input" id="title-front" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="sub-front">サブタイトル</label>
+          <input type="text" class="input" id="sub-front" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">タイムテーブル（表面）</h2>
+          <span class="badge badge-muted" id="count-front">0行</span>
+        </div>
+        <div class="slot-list" id="slots-front"></div>
+        <button type="button" class="btn btn-soft" style="width:100%;" id="btn-add-front">+ 行を追加</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">【守り】＆ リセット</h2>
+          <button type="button" class="btn btn-sm btn-soft" id="btn-tips-front">TIPSを自動作成</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="def-title-front">枠の見出し</label>
+          <input type="text" class="input" id="def-title-front" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="def-body-front">最低限ルール</label>
+          <textarea class="textarea" id="def-body-front"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="reset-front">崩れたときのリセット1行メモ</label>
+          <input type="text" class="input" id="reset-front" />
+        </div>
+      </div>
+    </section>
+
+    <section class="step-panel" id="step-3">
+      <div class="card ai-box">
+        <div class="card-head">
+          <h2 class="card-title">AIで省エネ日を作成</h2>
+          <span class="badge">Gemini API</span>
+        </div>
+        <div class="premise-note" id="premise-back">前提：起床 7:00 ／ 就寝 22:30</div>
+        <div class="field-group">
+          <textarea class="textarea" id="ai-prompt-back" placeholder="例：疲れが強い日や集中できない日。最低限の仕事と休息を優先し、自分を責めない構成にしたい。"></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-grow" id="btn-ai-back">この面を自動作成</button>
+          <button type="button" class="btn btn-soft btn-grow" id="btn-ai-both-from-back">表・裏まとめて自動作成</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">カード見出し（裏面）</h2>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="title-back">タイトル</label>
+          <input type="text" class="input" id="title-back" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="sub-back">サブタイトル</label>
+          <input type="text" class="input" id="sub-back" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">タイムテーブル（裏面）</h2>
+          <span class="badge badge-muted" id="count-back">0行</span>
+        </div>
+        <div class="slot-list" id="slots-back"></div>
+        <button type="button" class="btn btn-soft" style="width:100%;" id="btn-add-back">+ 行を追加</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">【守り】＆ リセット</h2>
+          <button type="button" class="btn btn-sm btn-soft" id="btn-tips-back">TIPSを自動作成</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="def-title-back">枠の見出し</label>
+          <input type="text" class="input" id="def-title-back" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="def-body-back">最低限ルール</label>
+          <textarea class="textarea" id="def-body-back"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="reset-back">崩れたときのリセット1行メモ</label>
+          <input type="text" class="input" id="reset-back" />
+        </div>
+      </div>
+    </section>
+
+    <section class="step-panel" id="step-4">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">カラーテーマ</h2>
+        </div>
+        <div class="choice-grid-4" id="theme-choices">
+          <button type="button" class="choice-btn" data-theme="ice">アイスブルー</button>
+          <button type="button" class="choice-btn" data-theme="sage">セージ</button>
+          <button type="button" class="choice-btn" data-theme="gray">グレー</button>
+          <button type="button" class="choice-btn" data-theme="beige">ベージュ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">文字サイズ</h2>
+        </div>
+        <div class="choice-grid-3" id="font-choices">
+          <button type="button" class="choice-btn" data-font="sm">小さめ</button>
+          <button type="button" class="choice-btn" data-font="md">標準</button>
+          <button type="button" class="choice-btn" data-font="lg">大きめ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">A4両面カード（山折り・ラミネート対応）</h2>
+          <span class="badge">116×192mm × 2面</span>
+        </div>
+        <div class="summary-pair" id="step4-summary"></div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button type="button" class="btn btn-primary btn-grow" id="btn-step4-preview">別画面でA4プレビューを開く</button>
+          <button type="button" class="btn btn-soft btn-grow" id="btn-step4-print">このままA4印刷 / PDF保存</button>
+        </div>
+        <button type="button" class="btn" style="width:100%;" id="btn-swap-sides">表・裏を入れ替える</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">保存済みセット</h2>
+        </div>
+        <div class="field-group">
+          <select class="select" id="saved-sets-select"></select>
+        </div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-soft btn-grow" id="btn-save-set">セット保存</button>
+          <button type="button" class="btn btn-danger" id="btn-delete-set">削除</button>
+        </div>
+        <button type="button" class="btn" style="width:100%;" id="btn-open-backup">Googleドライブ / JSONバックアップ</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" class="btn" id="btn-prev">← 戻る</button>
+      <button type="button" class="btn btn-primary" id="btn-next">次へ →</button>
+    </div>
+  </footer>
+
+  <div id="preview-screen" role="dialog" aria-modal="true" aria-label="A4印刷プレビュー">
+    <div class="preview-bar">
+      <button type="button" class="btn btn-sm" id="btn-close-preview">← 編集に戻る</button>
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" id="btn-preview-swap">表・裏入替</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-preview-print">A4で印刷 / PDF保存</button>
+      </div>
+    </div>
+    <div class="preview-stage" id="preview-stage">
+      <div class="preview-tip">A4横・倍率100%（実際のサイズ）・余白なしで印刷し、中央の破線で山折りしてラミネートしてください（仕上がり約124×200mm）。</div>
+      <div class="preview-scaler" id="preview-scaler"></div>
+    </div>
+  </div>
+
+  <div id="print-mount"></div>
+
+  <div class="modal-backdrop" id="modal-presets">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">雛形から読み込む</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-presets">閉じる</button>
+      </div>
+      <p class="help-text">現在の編集内容を雛形で置き換えます。</p>
+      <button type="button" class="preset-item" data-preset="weekday">
+        <div class="preset-name">平日セット（表：通常日／裏：省エネ日）</div>
+        <div class="preset-desc">起床6:00・就寝23:00の通常日と、起床7:00・就寝22:30の省エネ日</div>
+      </button>
+      <button type="button" class="preset-item" data-preset="weekend">
+        <div class="preset-name">休日セット（表：通常日／裏：省エネ日）</div>
+        <div class="preset-desc">起床7:00・就寝23:00の整える休日と、起床8:00・就寝22:30の完全回復日</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-api">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Gemini API 設定</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-api">閉じる</button>
+      </div>
+      <p class="help-text">APIキーはこの端末のブラウザ内（localStorage）にのみ保存され、JSONやGoogleドライブのバックアップには含まれません。</p>
+      <div class="field-group">
+        <label class="field-label" for="api-key-input">Gemini API キー</label>
+        <input type="password" class="input" id="api-key-input" placeholder="Gemini APIキーを入力" autocomplete="off" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="api-model-select">使用モデル</label>
+        <select class="select" id="api-model-select">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（標準）</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+      </div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button type="button" class="btn btn-primary btn-grow" id="btn-save-api">保存する</button>
+        <button type="button" class="btn btn-danger" id="btn-clear-api">キー削除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backup">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Googleドライブ / JSONバックアップ</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-backup">閉じる</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="gas-url-input">Google Apps Script ウェブアプリURL</label>
+        <input type="url" class="input" id="gas-url-input" placeholder="ウェブアプリURLを入力" />
+      </div>
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button type="button" class="btn btn-primary btn-grow" id="btn-drive-save">ドライブへ保存</button>
+        <button type="button" class="btn btn-soft btn-grow" id="btn-drive-load">ドライブから復元</button>
+        <button type="button" class="btn" id="btn-copy-gas">GASコードをコピー</button>
+      </div>
+      <div class="field-group" style="border-top:1px solid var(--border); padding-top:12px;">
+        <label class="field-label">JSONファイル / テキストでバックアップ</label>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-soft btn-grow" id="btn-json-download">JSONをダウンロード</button>
+          <button type="button" class="btn btn-grow" id="btn-json-copy">JSONをコピー</button>
+        </div>
+        <textarea class="textarea" id="json-restore-input" placeholder="復元したいJSONをここに貼り付け"></textarea>
+        <button type="button" class="btn" style="width:100%; margin-top:8px;" id="btn-json-restore">貼り付けたJSONから復元</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_STATE_KEY = 'jibun_days_schedule_state_v2';
+      const STORAGE_SETS_KEY = 'jibun_days_schedule_sets_v2';
+      const STORAGE_API_KEY = 'jibun_days_gemini_api_key';
+      const STORAGE_API_MODEL = 'jibun_days_gemini_model';
+      const STORAGE_GAS_URL = 'jibun_days_gas_url';
+
+      const ADHD_TIPS_POOL = [
+        {
+          title: '【守り】これだけできれば合格',
+          body: '・朝イチは「最初の5分だけ着手」でOK\n・予定がズレたら次の「軸」から再スタート\n・1つ終えたらスマホを見ずに水を飲む',
+          reset: 'リセット：深呼吸3回 → いま目の前の1アクションだけ決める'
+        },
+        {
+          title: '【守り】エネルギー切れを防ぐルール',
+          body: '・完璧（100点）を狙わず60点で切り上げる\n・迷ったら「やらない」を選んで余白を守る\n・通知は集中ブロックの間だけオフにする',
+          reset: 'リセット：席を立って肩を回す → 残りは明日へ回してOK'
+        },
+        {
+          title: '【守り】先延ばし防止の最低ライン',
+          body: '・重いタスクは「ファイルを開くだけ」で完了扱い\n・調整バッファで遅れを吸収し、自分を責めない\n・夜のスマホは就寝30分前に充電定位置へ',
+          reset: 'リセット：紙に「今いちばん軽い1手」を5文字で書く'
+        },
+        {
+          title: '【守り】省エネ日の最低限ルール',
+          body: '・食べる・水分をとる・横になるを最優先\n・連絡返信は1日1回まとめて、緊急以外は翌日\n・夕方以降は頭を使う判断をしない',
+          reset: 'リセット：今日は回復日。できたことを1つだけ数えて終了'
+        }
+      ];
+
+      const PRESETS = {
+        weekday: {
+          theme: 'ice',
+          fontSize: 'md',
+          front: {
+            title: '通常日（平日）',
+            subtitle: '軸を守って、余白で立て直す',
+            wake: '6:00',
+            bed: '23:00',
+            slots: [
+              { time: '6:00', text: '起床・水・カーテンを開ける', type: 'anchor' },
+              { time: '6:30', text: '朝ルーティン（英会話・身支度）', type: 'normal' },
+              { time: '7:30', text: '朝食・持ち物チェック', type: 'normal' },
+              { time: '9:00', text: '午前の集中ブロック（最重要タスク1つ）', type: 'anchor' },
+              { time: '11:30', text: '調整バッファ・連絡チェック', type: 'buffer' },
+              { time: '12:00', text: '昼食・15分目を閉じて休む', type: 'anchor' },
+              { time: '13:30', text: '午後の作業ブロック（区切って進める）', type: 'normal' },
+              { time: '16:30', text: '調整バッファ・明日の最初の一手をメモ', type: 'buffer' },
+              { time: '18:00', text: '運動・リフレッシュ', type: 'normal' },
+              { time: '19:30', text: '夕食・入浴・フリー時間', type: 'normal' },
+              { time: '22:00', text: 'スマホを充電定位置へ・手帳3行ログ', type: 'anchor' },
+              { time: '23:00', text: '就寝', type: 'anchor' }
+            ],
+            defenseTitle: '【守り】これだけできれば合格',
+            defenseBody: '・午前中に最重要タスクを「5分だけ着手」\n・予定がズレたら次の「軸」から再スタート\n・22:00にスマホを置いて睡眠を守る',
+            resetNote: '崩れたら：深呼吸3回 → 次の「軸」だけ見て再開'
+          },
+          back: {
+            title: '省エネ日（平日）',
+            subtitle: '60点でOK・回復を最優先にする日',
+            wake: '7:00',
+            bed: '22:30',
+            slots: [
+              { time: '7:00', text: '起床・水・顔を洗うだけで合格', type: 'anchor' },
+              { time: '8:00', text: '軽めの朝食・今日の最低限を1つだけ選ぶ', type: 'normal' },
+              { time: '9:30', text: '必須タスクのみ着手（タイマー25分）', type: 'anchor' },
+              { time: '11:30', text: '調整バッファ・休憩', type: 'buffer' },
+              { time: '12:00', text: '昼食・横になって休む', type: 'anchor' },
+              { time: '14:00', text: '軽い事務・連絡返信だけ済ませる', type: 'normal' },
+              { time: '16:00', text: '調整バッファ・残りは明日へ回す', type: 'buffer' },
+              { time: '18:00', text: '夕食・早めにシャワーまたは入浴', type: 'normal' },
+              { time: '20:30', text: '刺激の少ないリラックス時間', type: 'normal' },
+              { time: '22:00', text: '照明を落として布団へ', type: 'anchor' },
+              { time: '22:30', text: '就寝', type: 'anchor' }
+            ],
+            defenseTitle: '【守り】省エネ日の最低限ルール',
+            defenseBody: '・必須1つだけ終われば今日は100点\n・新しいタスクや大きな判断は明日に回す\n・食べる・休む・早く寝るを最優先',
+            resetNote: '崩れたら：今日は回復日。できたことを1つ数えて終了'
+          }
+        },
+        weekend: {
+          theme: 'ice',
+          fontSize: 'md',
+          front: {
+            title: '通常日（休日）',
+            subtitle: '整える＋好きなことを楽しむ日',
+            wake: '7:00',
+            bed: '23:00',
+            slots: [
+              { time: '7:00', text: '起床・水・朝日を浴びる', type: 'anchor' },
+              { time: '7:30', text: '朝ルーティン・コーヒーと手帳時間', type: 'normal' },
+              { time: '9:30', text: '学び・趣味の集中タイム', type: 'anchor' },
+              { time: '11:30', text: '調整バッファ・家事15分だけ', type: 'buffer' },
+              { time: '12:30', text: '昼食・のんびり休憩', type: 'anchor' },
+              { time: '14:00', text: '外出・買い物・運動など', type: 'normal' },
+              { time: '17:00', text: '調整バッファ・来週の準備を少し', type: 'buffer' },
+              { time: '19:00', text: '夕食・入浴・リラックス', type: 'normal' },
+              { time: '22:00', text: '画面を閉じてクールダウン', type: 'anchor' },
+              { time: '23:00', text: '就寝', type: 'anchor' }
+            ],
+            defenseTitle: '【守り】休日のペース配分',
+            defenseBody: '・予定を詰めすぎず「メイン1つ」で満足する\n・家事はタイマー15分で切り上げる\n・夜ふかししすぎず起床リズムを保つ',
+            resetNote: '崩れたら：午後はまるごと自由時間にしてOK'
+          },
+          back: {
+            title: '省エネ日（休日）',
+            subtitle: '何もしないを許可する完全回復日',
+            wake: '8:00',
+            bed: '22:30',
+            slots: [
+              { time: '8:00', text: '起床・水・カーテンを開ける', type: 'anchor' },
+              { time: '9:00', text: '朝食・ぼーっとする時間', type: 'normal' },
+              { time: '11:00', text: '調整バッファ・散歩かストレッチ5分', type: 'buffer' },
+              { time: '12:30', text: '昼食（手間をかけないもの）', type: 'anchor' },
+              { time: '14:00', text: '昼寝または好きな動画・読書', type: 'normal' },
+              { time: '17:00', text: '調整バッファ・最低限の片付けだけ', type: 'buffer' },
+              { time: '19:00', text: '夕食・早めに入浴', type: 'normal' },
+              { time: '21:30', text: '温かい飲み物・明日の服だけ決める', type: 'normal' },
+              { time: '22:30', text: '就寝', type: 'anchor' }
+            ],
+            defenseTitle: '【守り】完全回復のルール',
+            defenseBody: '・「生産的なこと」をしなくても罪悪感を持たない\n・SNSをダラダラ見すぎたら画面を伏せる\n・早めに寝て翌週のエネルギーを貯める',
+            resetNote: '崩れたら：布団で目を閉じるだけでも十分な回復'
+          }
+        }
+      };
+
+      const GAS_SCRIPT_TEMPLATE = [
+        'function doGet() {',
+        "  var files = DriveApp.getFilesByName('jibun-schedule-backup.json');",
+        '  if (!files.hasNext()) {',
+        "    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'not_found' }))",
+        '      .setMimeType(ContentService.MimeType.JSON);',
+        '  }',
+        "  var content = files.next().getBlob().getDataAsString('UTF-8');",
+        '  return ContentService.createTextOutput(content).setMimeType(ContentService.MimeType.JSON);',
+        '}',
+        '',
+        'function doPost(e) {',
+        "  var body = e.postData ? e.postData.contents : '{}';",
+        "  var files = DriveApp.getFilesByName('jibun-schedule-backup.json');",
+        '  if (files.hasNext()) {',
+        '    files.next().setContent(body);',
+        '  } else {',
+        "    DriveApp.createFile('jibun-schedule-backup.json', body, MimeType.PLAIN_TEXT);",
+        '  }',
+        '  return ContentService.createTextOutput(JSON.stringify({ ok: true }))',
+        '    .setMimeType(ContentService.MimeType.JSON);',
+        '}'
+      ].join('\n');
+
+      let currentStep = 1;
+      let tipsIndex = { front: 0, back: 0 };
+      let state = loadState();
+      let savedSets = loadSavedSets();
+
+      function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_STATE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.front && parsed.back) return parsed;
+          }
+        } catch (e) {}
+        return deepClone(PRESETS.weekday);
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function loadSavedSets() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function persistSavedSets() {
+        try { localStorage.setItem(STORAGE_SETS_KEY, JSON.stringify(savedSets)); } catch (e) {}
+      }
+
+      function parseTimeToMins(str) {
+        if (!str) return 360;
+        const parts = String(str).trim().split(':');
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1] || '0', 10);
+        if (isNaN(h) || isNaN(m)) return 360;
+        return h * 60 + m;
+      }
+
+      function minsToDisplayTime(mins) {
+        let m = Math.round(mins);
+        if (m < 0) m = 0;
+        const h = Math.floor(m / 60) % 24;
+        const mm = m % 60;
+        return `${h}:${String(mm).padStart(2, '0')}`;
+      }
+
+      function toInputTimeValue(str) {
+        const parts = String(str || '06:00').trim().split(':');
+        let h = parseInt(parts[0], 10);
+        let m = parseInt(parts[1] || '0', 10);
+        if (isNaN(h)) h = 6;
+        if (isNaN(m)) m = 0;
+        h = ((h % 24) + 24) % 24;
+        m = Math.max(0, Math.min(59, m));
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function fromInputTimeValue(val) {
+        if (!val) return '6:00';
+        const parts = val.split(':');
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (isNaN(h) || isNaN(m)) return '6:00';
+        return `${h}:${String(m).padStart(2, '0')}`;
+      }
+
+      function calcSleepText(wakeStr, bedStr) {
+        const w = parseTimeToMins(wakeStr);
+        const b = parseTimeToMins(bedStr);
+        let diff = w - b;
+        if (diff <= 0) diff += 24 * 60;
+        const h = Math.floor(diff / 60);
+        const m = diff % 60;
+        return `睡眠目安 ${h}時間${String(m).padStart(2, '0')}分`;
+      }
+
+      function populateWakeBedSelects() {
+        const wakeOpts = [];
+        for (let m = 4 * 60; m <= 12 * 60; m += 30) wakeOpts.push(minsToDisplayTime(m));
+        const bedOpts = [];
+        for (let m = 20 * 60; m <= 24 * 60 + 2 * 60; m += 30) {
+          const h = Math.floor(m / 60);
+          const mm = m % 60;
+          const label = h >= 24 ? `${h - 24}:${String(mm).padStart(2, '0')}（翌）` : `${h}:${String(mm).padStart(2, '0')}`;
+          const val = h >= 24 ? `${h - 24}:${String(mm).padStart(2, '0')}` : `${h}:${String(mm).padStart(2, '0')}`;
+          bedOpts.push({ val, label });
+        }
+
+        ['wake-front', 'wake-back'].forEach(id => {
+          const el = document.getElementById(id);
+          el.innerHTML = wakeOpts.map(t => `<option value="${t}">${t}</option>`).join('');
+        });
+        ['bed-front', 'bed-back'].forEach(id => {
+          const el = document.getElementById(id);
+          el.innerHTML = bedOpts.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
+        });
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderStep1() {
+        document.getElementById('wake-front').value = state.front.wake;
+        document.getElementById('bed-front').value = state.front.bed;
+        document.getElementById('wake-back').value = state.back.wake;
+        document.getElementById('bed-back').value = state.back.bed;
+        document.getElementById('sleep-badge-front').textContent = calcSleepText(state.front.wake, state.front.bed);
+        document.getElementById('sleep-badge-back').textContent = calcSleepText(state.back.wake, state.back.bed);
+      }
+
+      function renderSide(side) {
+        const data = state[side];
+        document.getElementById(`premise-${side}`).textContent = `前提：起床 ${data.wake} ／ 就寝 ${data.bed}`;
+        document.getElementById(`title-${side}`).value = data.title || '';
+        document.getElementById(`sub-${side}`).value = data.subtitle || '';
+        document.getElementById(`def-title-${side}`).value = data.defenseTitle || '';
+        document.getElementById(`def-body-${side}`).value = data.defenseBody || '';
+        document.getElementById(`reset-${side}`).value = data.resetNote || '';
+        document.getElementById(`count-${side}`).textContent = `${data.slots.length}行`;
+
+        const list = document.getElementById(`slots-${side}`);
+        list.innerHTML = '';
+
+        data.slots.forEach((slot, idx) => {
+          const item = document.createElement('div');
+          item.className = `slot-item type-${slot.type || 'normal'}`;
+
+          const row1 = document.createElement('div');
+          row1.className = 'slot-row-1';
+
+          const timeInput = document.createElement('input');
+          timeInput.type = 'time';
+          timeInput.className = 'slot-time-input';
+          timeInput.value = toInputTimeValue(slot.time);
+          timeInput.addEventListener('change', () => {
+            data.slots[idx].time = fromInputTimeValue(timeInput.value);
+            saveState();
+          });
+
+          const ctrls = document.createElement('div');
+          ctrls.className = 'slot-controls';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'slot-ctrl-btn';
+          upBtn.textContent = '↑';
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener('click', () => {
+            if (idx > 0) {
+              const tmp = data.slots[idx - 1];
+              data.slots[idx - 1] = data.slots[idx];
+              data.slots[idx] = tmp;
+              saveState();
+              renderSide(side);
+            }
+          });
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.className = 'slot-ctrl-btn';
+          downBtn.textContent = '↓';
+          downBtn.disabled = idx === data.slots.length - 1;
+          downBtn.addEventListener('click', () => {
+            if (idx < data.slots.length - 1) {
+              const tmp = data.slots[idx + 1];
+              data.slots[idx + 1] = data.slots[idx];
+              data.slots[idx] = tmp;
+              saveState();
+              renderSide(side);
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'slot-ctrl-btn del';
+          delBtn.textContent = '削除';
+          delBtn.addEventListener('click', () => {
+            if (data.slots.length <= 1) { showToast('最低1行は必要です'); return; }
+            data.slots.splice(idx, 1);
+            saveState();
+            renderSide(side);
+          });
+
+          ctrls.append(upBtn, downBtn, delBtn);
+          row1.append(timeInput, ctrls);
+
+          const row2 = document.createElement('div');
+          row2.className = 'slot-row-2';
+          const textInput = document.createElement('input');
+          textInput.type = 'text';
+          textInput.className = 'slot-text-input';
+          textInput.placeholder = '予定・行動内容を入力';
+          textInput.value = slot.text || '';
+          textInput.addEventListener('input', () => {
+            data.slots[idx].text = textInput.value;
+            saveState();
+          });
+          row2.appendChild(textInput);
+
+          const row3 = document.createElement('div');
+          row3.className = 'slot-row-3';
+          [
+            { key: 'normal', label: '通常' },
+            { key: 'anchor', label: '軸（固定）' },
+            { key: 'buffer', label: '調整バッファ' }
+          ].forEach(opt => {
+            const pb = document.createElement('button');
+            pb.type = 'button';
+            pb.className = 'pill-btn' + ((slot.type || 'normal') === opt.key ? ` active-${opt.key}` : '');
+            pb.textContent = opt.label;
+            pb.addEventListener('click', () => {
+              data.slots[idx].type = opt.key;
+              saveState();
+              renderSide(side);
+            });
+            row3.appendChild(pb);
+          });
+
+          item.append(row1, row2, row3);
+          list.appendChild(item);
+        });
+      }
+
+      function renderStep4() {
+        document.querySelectorAll('#theme-choices .choice-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.theme === state.theme);
+        });
+        document.querySelectorAll('#font-choices .choice-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.font === state.fontSize);
+        });
+
+        const sum = document.getElementById('step4-summary');
+        sum.innerHTML = `
+          <div class="summary-item">
+            <div class="summary-side">表面（左側）</div>
+            <div class="summary-title">${escapeHtml(state.front.title)}</div>
+            <div class="summary-meta">起床 ${escapeHtml(state.front.wake)} ／ 就寝 ${escapeHtml(state.front.bed)}（${state.front.slots.length}行）</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-side">裏面（右側）</div>
+            <div class="summary-title">${escapeHtml(state.back.title)}</div>
+            <div class="summary-meta">起床 ${escapeHtml(state.back.wake)} ／ 就寝 ${escapeHtml(state.back.bed)}（${state.back.slots.length}行）</div>
+          </div>
+        `;
+
+        const sel = document.getElementById('saved-sets-select');
+        if (!savedSets.length) {
+          sel.innerHTML = '<option value="">（保存済みセットはまだありません）</option>';
+        } else {
+          sel.innerHTML = '<option value="">保存済みセットを選択して読込...</option>' +
+            savedSets.map((s, i) => `<option value="${i}">${escapeHtml(s.name)}</option>`).join('');
+        }
+      }
+
+      function renderAll() {
+        renderStep1();
+        renderSide('front');
+        renderSide('back');
+        renderStep4();
+      }
+
+      function setStep(step) {
+        currentStep = Math.max(1, Math.min(4, step));
+        document.querySelectorAll('.step-panel').forEach((p, idx) => {
+          p.classList.toggle('active', idx + 1 === currentStep);
+        });
+        document.querySelectorAll('.step-tab').forEach(tab => {
+          tab.classList.toggle('active', Number(tab.dataset.step) === currentStep);
+        });
+        document.getElementById('btn-prev').style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+        const nextBtn = document.getElementById('btn-next');
+        nextBtn.textContent = currentStep === 4 ? 'A4プレビュー' : '次へ →';
+        if (currentStep === 4) renderStep4();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function buildCardHtml(sideData) {
+        const rowsHtml = (sideData.slots || []).map(slot => {
+          const type = slot.type || 'normal';
+          const cls = type === 'anchor' ? ' is-anchor' : (type === 'buffer' ? ' is-buffer' : '');
+          const tag = type === 'anchor'
+            ? '<span class="p-tag p-tag-anchor">軸</span>'
+            : (type === 'buffer' ? '<span class="p-tag p-tag-buffer">余白</span>' : '');
+          return `
+            <div class="p-row${cls}">
+              <div class="p-time">${escapeHtml(slot.time)}</div>
+              <div class="p-text">${escapeHtml(slot.text)}</div>
+              ${tag}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-card">
+            <div class="p-card-head">
+              <div class="p-card-title-row">
+                <h2 class="p-card-title">${escapeHtml(sideData.title)}</h2>
+                <span class="p-card-sleep">${escapeHtml(sideData.wake)} - ${escapeHtml(sideData.bed)}</span>
+              </div>
+              ${sideData.subtitle ? `<div class="p-card-sub">${escapeHtml(sideData.subtitle)}</div>` : ''}
+            </div>
+            <div class="p-schedule">${rowsHtml}</div>
+            <div class="p-defense">
+              <div class="p-def-title">${escapeHtml(sideData.defenseTitle || '【守り】最低限ルール')}</div>
+              <div class="p-def-body">${escapeHtml(sideData.defenseBody || '')}</div>
+              ${sideData.resetNote ? `<div class="p-reset">${escapeHtml(sideData.resetNote)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function buildPrintSheetHtml() {
+        return `
+          <div class="print-sheet" data-theme="${escapeHtml(state.theme || 'ice')}" data-font="${escapeHtml(state.fontSize || 'md')}">
+            <div class="cards-pair">
+              <div class="crop-mark crop-tl"></div>
+              <div class="crop-mark crop-tr"></div>
+              <div class="crop-mark crop-bl"></div>
+              <div class="crop-mark crop-br"></div>
+              <div class="fold-line">
+                <span class="fold-label">ここで山折り（折り返し線）</span>
+              </div>
+              ${buildCardHtml(state.front)}
+              ${buildCardHtml(state.back)}
+            </div>
+            <div class="sheet-footer-note">A4横・100%印刷用 ／ 外枠の破線でカット → 中央の破線で山折り → ラミネート（116×192mm）</div>
+          </div>
+        `;
+      }
+
+      function updatePreviewScale() {
+        const screen = document.getElementById('preview-screen');
+        if (!screen.classList.contains('open')) return;
+        const stage = document.getElementById('preview-stage');
+        const scaler = document.getElementById('preview-scaler');
+        const sheet = scaler.querySelector('.print-sheet');
+        if (!sheet) return;
+        const pxW = 297 * 3.7795275591;
+        const pxH = 210 * 3.7795275591;
+        const availW = Math.max(260, stage.clientWidth - 24);
+        const scale = Math.min(1, availW / pxW);
+        scaler.style.width = `${pxW}px`;
+        scaler.style.height = `${pxH}px`;
+        scaler.style.transform = `scale(${scale})`;
+        scaler.style.marginBottom = `-${pxH * (1 - scale)}px`;
+      }
+
+      function openPreview() {
+        const scaler = document.getElementById('preview-scaler');
+        scaler.innerHTML = buildPrintSheetHtml();
+        document.getElementById('preview-screen').classList.add('open');
+        requestAnimationFrame(updatePreviewScale);
+      }
+
+      function closePreview() {
+        document.getElementById('preview-screen').classList.remove('open');
+      }
+
+      function triggerPrint() {
+        const mount = document.getElementById('print-mount');
+        mount.innerHTML = buildPrintSheetHtml();
+        setTimeout(() => window.print(), 60);
+      }
+
+      function syncSideTimes(side) {
+        const data = state[side];
+        const slots = data.slots;
+        if (!slots.length) return;
+        const w = parseTimeToMins(data.wake);
+        let b = parseTimeToMins(data.bed);
+        if (b <= w) b += 24 * 60;
+        const n = slots.length;
+        if (n === 1) { slots[0].time = data.wake; return; }
+        const span = b - w;
+        slots.forEach((slot, i) => {
+          const raw = w + (span * i) / (n - 1);
+          const snapped = Math.round(raw / 15) * 15;
+          slot.time = minsToDisplayTime(snapped);
+        });
+      }
+
+      function getApiKey() { return (localStorage.getItem(STORAGE_API_KEY) || '').trim(); }
+      function getApiModel() { return localStorage.getItem(STORAGE_API_MODEL) || 'gemini-3.5-flash-lite'; }
+
+      async function callGeminiJson(promptText) {
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          openModal('modal-api');
+          throw new Error('先にAPI設定からGemini APIキーを入力してください');
+        }
+        const model = getApiModel();
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 120)}`);
+        }
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('AIから有効な応答が得られませんでした');
+        return JSON.parse(text);
+      }
+
+      async function generateScheduleWithAi(mode, sourceSide) {
+        const userNote = document.getElementById(`ai-prompt-${sourceSide}`).value.trim();
+        const btnIds = ['btn-ai-front', 'btn-ai-both-from-front', 'btn-ai-back', 'btn-ai-both-from-back'];
+        btnIds.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
+        showToast('AIがスケジュールを作成中...');
+
+        try {
+          if (mode === 'single') {
+            const sideData = state[sourceSide];
+            const roleName = sourceSide === 'front' ? '通常日' : '省エネ日（疲れや集中低下に配慮）';
+            const prompt = `ADHD特性を持つ人の手帳用1日スケジュールカード（${roleName}）を作成してください。
+前提：起床 ${sideData.wake}、就寝 ${sideData.bed}。
+ユーザーの希望：${userNote || '無理なく続けられ、調整バッファと軸（固定時間）がある構成'}
+条件：
+- slotsは9〜12行。起床から就寝まで時系列に並べる。
+- timeは "6:00" のような24時間表記。
+- typeは "anchor"（軸・固定）、"buffer"（調整バッファ）、"normal" のいずれか。
+- 以下のJSON形式のみを返す：
+{
+  "title": "短いタイトル",
+  "subtitle": "短いサブタイトル",
+  "slots": [{"time":"6:00","text":"行動","type":"anchor"}],
+  "defenseTitle": "【守り】短い見出し",
+  "defenseBody": "・箇条書き1\\n・箇条書き2\\n・箇条書き3",
+  "resetNote": "崩れたら：短いリセット1行"
+}`;
+            const data = await callGeminiJson(prompt);
+            applyAiSide(sourceSide, data);
+            saveState();
+            renderSide(sourceSide);
+            showToast(`${sourceSide === 'front' ? '表面' : '裏面'}を作成しました`);
+          } else {
+            const prompt = `ADHD特性を持つ人の手帳用「表（通常日）」と「裏（省エネ日）」の両面スケジュールカードを作成してください。
+前提：
+- 表面（通常日）：起床 ${state.front.wake}、就寝 ${state.front.bed}
+- 裏面（省エネ日）：起床 ${state.back.wake}、就寝 ${state.back.bed}
+ユーザーの希望：${userNote || '通常日はメリハリをつけ、省エネ日は最低限と回復を優先'}
+条件：
+- 各面のslotsは9〜12行。timeは "6:00" 形式。typeは "anchor" / "buffer" / "normal"。
+- 以下のJSON形式のみを返す：
+{
+  "front": {
+    "title": "", "subtitle": "",
+    "slots": [{"time":"6:00","text":"","type":"anchor"}],
+    "defenseTitle": "", "defenseBody": "", "resetNote": ""
+  },
+  "back": {
+    "title": "", "subtitle": "",
+    "slots": [{"time":"7:00","text":"","type":"anchor"}],
+    "defenseTitle": "", "defenseBody": "", "resetNote": ""
+  }
+}`;
+            const data = await callGeminiJson(prompt);
+            if (data.front) applyAiSide('front', data.front);
+            if (data.back) applyAiSide('back', data.back);
+            saveState();
+            renderSide('front');
+            renderSide('back');
+            showToast('表・裏まとめて作成しました');
+          }
+        } catch (err) {
+          showToast(err.message || '作成に失敗しました');
+        } finally {
+          btnIds.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+        }
+      }
+
+      function applyAiSide(side, data) {
+        if (!data) return;
+        const target = state[side];
+        if (data.title) target.title = String(data.title);
+        if (data.subtitle) target.subtitle = String(data.subtitle);
+        if (Array.isArray(data.slots) && data.slots.length) {
+          target.slots = data.slots.map(s => ({
+            time: fromInputTimeValue(toInputTimeValue(s.time || target.wake)),
+            text: String(s.text || ''),
+            type: ['anchor', 'buffer', 'normal'].includes(s.type) ? s.type : 'normal'
+          }));
+        }
+        if (data.defenseTitle) target.defenseTitle = String(data.defenseTitle);
+        if (data.defenseBody) target.defenseBody = String(data.defenseBody);
+        if (data.resetNote) target.resetNote = String(data.resetNote);
+      }
+
+      async function generateTips(side) {
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          const poolItem = ADHD_TIPS_POOL[tipsIndex[side] % ADHD_TIPS_POOL.length];
+          tipsIndex[side]++;
+          state[side].defenseTitle = poolItem.title;
+          state[side].defenseBody = poolItem.body;
+          state[side].resetNote = poolItem.reset;
+          saveState();
+          renderSide(side);
+          showToast('内蔵TIPSを反映しました');
+          return;
+        }
+        const btn = document.getElementById(`btn-tips-${side}`);
+        btn.disabled = true;
+        showToast('AIがTIPSを作成中...');
+        try {
+          const roleName = side === 'front' ? '通常日' : '省エネ日';
+          const prompt = `ADHD特性を持つ人の${roleName}（タイトル：${state[side].title}）向けに、手帳カード下部に載せる短い【守り】ルールとリセット1行メモを作成してください。
+以下のJSONのみを返す：
+{
+  "defenseTitle": "【守り】短い見出し",
+  "defenseBody": "・箇条書き1\\n・箇条書き2\\n・箇条書き3",
+  "resetNote": "崩れたら：短いリセット1行"
+}`;
+          const data = await callGeminiJson(prompt);
+          if (data.defenseTitle) state[side].defenseTitle = String(data.defenseTitle);
+          if (data.defenseBody) state[side].defenseBody = String(data.defenseBody);
+          if (data.resetNote) state[side].resetNote = String(data.resetNote);
+          saveState();
+          renderSide(side);
+          showToast('AIでTIPSを作成しました');
+        } catch (err) {
+          showToast(err.message || 'TIPS作成に失敗しました');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function openModal(id) { document.getElementById(id).classList.add('open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+      function buildBackupPayload() {
+        return { version: 2, exportedAt: new Date().toISOString(), state, savedSets };
+      }
+
+      function applyBackupPayload(payload) {
+        if (!payload || !payload.state || !payload.state.front || !payload.state.back) {
+          throw new Error('バックアップJSONの形式が正しくありません');
+        }
+        state = payload.state;
+        if (Array.isArray(payload.savedSets)) {
+          savedSets = payload.savedSets;
+          persistSavedSets();
+        }
+        saveState();
+        renderAll();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.step-tab').forEach(tab => {
+          tab.addEventListener('click', () => setStep(Number(tab.dataset.step)));
+        });
+        document.getElementById('btn-prev').addEventListener('click', () => setStep(currentStep - 1));
+        document.getElementById('btn-next').addEventListener('click', () => {
+          if (currentStep < 4) setStep(currentStep + 1);
+          else openPreview();
+        });
+
+        document.getElementById('btn-open-presets').addEventListener('click', () => openModal('modal-presets'));
+        document.getElementById('btn-open-api').addEventListener('click', () => {
+          document.getElementById('api-key-input').value = getApiKey();
+          document.getElementById('api-model-select').value = getApiModel();
+          openModal('modal-api');
+        });
+        document.getElementById('btn-open-preview').addEventListener('click', openPreview);
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bd => {
+          bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); });
+        });
+
+        ['front', 'back'].forEach(side => {
+          document.getElementById(`wake-${side}`).addEventListener('change', e => {
+            state[side].wake = e.target.value;
+            saveState();
+            renderStep1();
+            document.getElementById(`premise-${side}`).textContent = `前提：起床 ${state[side].wake} ／ 就寝 ${state[side].bed}`;
+          });
+          document.getElementById(`bed-${side}`).addEventListener('change', e => {
+            state[side].bed = e.target.value;
+            saveState();
+            renderStep1();
+            document.getElementById(`premise-${side}`).textContent = `前提：起床 ${state[side].wake} ／ 就寝 ${state[side].bed}`;
+          });
+        });
+
+        document.getElementById('btn-sync-times').addEventListener('click', () => {
+          syncSideTimes('front');
+          syncSideTimes('back');
+          saveState();
+          renderSide('front');
+          renderSide('back');
+          showToast('表・裏の時刻を起床・就寝に合わせました');
+        });
+
+        ['front', 'back'].forEach(side => {
+          document.getElementById(`title-${side}`).addEventListener('input', e => { state[side].title = e.target.value; saveState(); });
+          document.getElementById(`sub-${side}`).addEventListener('input', e => { state[side].subtitle = e.target.value; saveState(); });
+          document.getElementById(`def-title-${side}`).addEventListener('input', e => { state[side].defenseTitle = e.target.value; saveState(); });
+          document.getElementById(`def-body-${side}`).addEventListener('input', e => { state[side].defenseBody = e.target.value; saveState(); });
+          document.getElementById(`reset-${side}`).addEventListener('input', e => { state[side].resetNote = e.target.value; saveState(); });
+          document.getElementById(`btn-add-${side}`).addEventListener('click', () => {
+            const slots = state[side].slots;
+            const last = slots[slots.length - 1];
+            const nextMins = last ? parseTimeToMins(last.time) + 30 : parseTimeToMins(state[side].wake);
+            slots.push({ time: minsToDisplayTime(nextMins), text: '', type: 'normal' });
+            saveState();
+            renderSide(side);
+          });
+          document.getElementById(`btn-tips-${side}`).addEventListener('click', () => generateTips(side));
+        });
+
+        document.getElementById('btn-ai-front').addEventListener('click', () => generateScheduleWithAi('single', 'front'));
+        document.getElementById('btn-ai-both-from-front').addEventListener('click', () => generateScheduleWithAi('both', 'front'));
+        document.getElementById('btn-ai-back').addEventListener('click', () => generateScheduleWithAi('single', 'back'));
+        document.getElementById('btn-ai-both-from-back').addEventListener('click', () => generateScheduleWithAi('both', 'back'));
+
+        document.querySelectorAll('#theme-choices .choice-btn').forEach(btn => {
+          btn.addEventListener('click', () => { state.theme = btn.dataset.theme; saveState(); renderStep4(); });
+        });
+        document.querySelectorAll('#font-choices .choice-btn').forEach(btn => {
+          btn.addEventListener('click', () => { state.fontSize = btn.dataset.font; saveState(); renderStep4(); });
+        });
+
+        document.getElementById('btn-step4-preview').addEventListener('click', openPreview);
+        document.getElementById('btn-step4-print').addEventListener('click', triggerPrint);
+        document.getElementById('btn-swap-sides').addEventListener('click', () => {
+          const tmp = state.front; state.front = state.back; state.back = tmp;
+          saveState(); renderAll(); showToast('表・裏を入れ替えました');
+        });
+
+        document.getElementById('btn-close-preview').addEventListener('click', closePreview);
+        document.getElementById('btn-preview-print').addEventListener('click', triggerPrint);
+        document.getElementById('btn-preview-swap').addEventListener('click', () => {
+          const tmp = state.front; state.front = state.back; state.back = tmp;
+          saveState(); renderAll(); openPreview(); showToast('表・裏を入れ替えました');
+        });
+        window.addEventListener('resize', updatePreviewScale);
+
+        document.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = PRESETS[btn.dataset.preset];
+            if (!p) return;
+            state = deepClone(p);
+            saveState(); renderAll(); closeModal('modal-presets'); showToast('雛形を読み込みました');
+          });
+        });
+
+        document.getElementById('btn-save-set').addEventListener('click', () => {
+          const defaultName = `${state.front.title}／${state.back.title}`;
+          const name = prompt('保存するセット名を入力してください', defaultName);
+          if (!name || !name.trim()) return;
+          savedSets.unshift({ name: name.trim(), data: deepClone(state), savedAt: new Date().toISOString() });
+          persistSavedSets(); renderStep4(); showToast('セットを保存しました');
+        });
+
+        document.getElementById('saved-sets-select').addEventListener('change', e => {
+          const idx = e.target.value;
+          if (idx === '') return;
+          const item = savedSets[Number(idx)];
+          if (!item) return;
+          state = deepClone(item.data);
+          saveState(); renderAll(); showToast(`「${item.name}」を読み込みました`);
+        });
+
+        document.getElementById('btn-delete-set').addEventListener('click', () => {
+          const sel = document.getElementById('saved-sets-select');
+          if (sel.value === '') { showToast('削除するセットを選択してください'); return; }
+          const idx = Number(sel.value);
+          const name = savedSets[idx]?.name || '';
+          if (!confirm(`「${name}」を削除しますか？`)) return;
+          savedSets.splice(idx, 1);
+          persistSavedSets(); renderStep4(); showToast('セットを削除しました');
+        });
+
+        document.getElementById('btn-save-api').addEventListener('click', () => {
+          const key = document.getElementById('api-key-input').value.trim();
+          const model = document.getElementById('api-model-select').value;
+          if (key) localStorage.setItem(STORAGE_API_KEY, key);
+          localStorage.setItem(STORAGE_API_MODEL, model);
+          closeModal('modal-api'); showToast('API設定を保存しました');
+        });
+        document.getElementById('btn-clear-api').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_API_KEY);
+          document.getElementById('api-key-input').value = '';
+          showToast('APIキーを削除しました');
+        });
+
+        document.getElementById('btn-open-backup').addEventListener('click', () => {
+          document.getElementById('gas-url-input').value = localStorage.getItem(STORAGE_GAS_URL) || '';
+          document.getElementById('json-restore-input').value = '';
+          openModal('modal-backup');
+        });
+
+        document.getElementById('btn-copy-gas').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(GAS_SCRIPT_TEMPLATE); showToast('GASコードをコピーしました'); }
+          catch (e) { showToast('コピーに失敗しました'); }
+        });
+
+        document.getElementById('btn-drive-save').addEventListener('click', async () => {
+          const url = document.getElementById('gas-url-input').value.trim();
+          if (!url) { showToast('GASのURLを入力してください'); return; }
+          localStorage.setItem(STORAGE_GAS_URL, url);
+          try {
+            showToast('ドライブへ保存中...');
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(buildBackupPayload())
+            });
+            if (!res.ok) throw new Error('保存に失敗しました');
+            showToast('Googleドライブへ保存しました');
+          } catch (e) {
+            showToast('ドライブ保存エラー：URLや公開設定を確認してください');
+          }
+        });
+
+        document.getElementById('btn-drive-load').addEventListener('click', async () => {
+          const url = document.getElementById('gas-url-input').value.trim();
+          if (!url) { showToast('GASのURLを入力してください'); return; }
+          localStorage.setItem(STORAGE_GAS_URL, url);
+          try {
+            showToast('ドライブから復元中...');
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('取得に失敗しました');
+            const data = await res.json();
+            applyBackupPayload(data);
+            closeModal('modal-backup'); showToast('Googleドライブから復元しました');
+          } catch (e) {
+            showToast('ドライブ復元エラー：バックアップが見つかりません');
+          }
+        });
+
+        document.getElementById('btn-json-download').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'jibun-schedule-backup.json';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          showToast('JSONをダウンロードしました');
+        });
+
+        document.getElementById('btn-json-copy').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(JSON.stringify(buildBackupPayload(), null, 2)); showToast('JSONをコピーしました'); }
+          catch (e) { showToast('コピーに失敗しました'); }
+        });
+
+        document.getElementById('btn-json-restore').addEventListener('click', () => {
+          const raw = document.getElementById('json-restore-input').value.trim();
+          if (!raw) { showToast('JSONを貼り付けてください'); return; }
+          try {
+            applyBackupPayload(JSON.parse(raw));
+            closeModal('modal-backup'); showToast('JSONから復元しました');
+          } catch (e) {
+            showToast(e.message || 'JSONの読み込みに失敗しました');
+          }
+        });
+      }
+
+      populateWakeBedSelects();
+      bindEvents();
+      renderAll();
+      setStep(1);
+    })();
+  </script>
+</body>
+</html>
