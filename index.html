@@ -1005,8 +1005,9 @@
         </div>
         <div class="summary-pair" id="step4-summary"></div>
         <div class="btn-row" style="margin-bottom:8px;">
-          <button type="button" class="btn btn-primary btn-grow" id="btn-step4-preview">別画面でA4プレビューを開く</button>
-          <button type="button" class="btn btn-soft btn-grow" id="btn-step4-print">このままA4印刷 / PDF保存</button>
+          <button type="button" class="btn btn-primary btn-grow" id="btn-step4-pdf">A4 PDFを保存 / 共有</button>
+          <button type="button" class="btn btn-soft btn-grow" id="btn-step4-preview">A4プレビューを開く</button>
+          <button type="button" class="btn btn-grow" id="btn-step4-print">そのまま印刷</button>
         </div>
         <button type="button" class="btn" style="width:100%;" id="btn-swap-sides">表・裏を入れ替える</button>
       </div>
@@ -1039,7 +1040,8 @@
       <button type="button" class="btn btn-sm" id="btn-close-preview">← 編集に戻る</button>
       <div class="header-actions">
         <button type="button" class="btn btn-sm" id="btn-preview-swap">表・裏入替</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-preview-print">A4で印刷 / PDF保存</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-preview-pdf">PDF保存 / 共有</button>
+        <button type="button" class="btn btn-sm" id="btn-preview-print">印刷</button>
       </div>
     </div>
     <div class="preview-stage" id="preview-stage">
@@ -1662,11 +1664,380 @@
 
       function triggerPrint() {
         if (window.navigator.standalone === true) {
-          showToast('ホーム画面起動中はiOSの仕様で印刷できません。Safariで開いて印刷してください。');
+          exportA4Pdf();
           return;
         }
         syncPrintMount();
         window.print();
+      }
+
+      // Pure-JS A4 Landscape PDF Generator (works in iOS Home Screen standalone mode)
+      const PDF_THEMES = {
+        ice:   { accent: '#3b6e8c', accentBg: '#eef5f9', stripe: '#f5f9fc', border: '#cbd9e4', headerText: '#1e3a4c', anchorBg: '#e3eff6', bufferBg: '#fef7e6', defenseBg: '#f1f6fa' },
+        sage:  { accent: '#4c7a62', accentBg: '#eef6f1', stripe: '#f5faf7', border: '#cddfd4', headerText: '#224031', anchorBg: '#e3f0e8', bufferBg: '#fef7e6', defenseBg: '#f1f7f3' },
+        gray:  { accent: '#475569', accentBg: '#f1f5f9', stripe: '#f8fafc', border: '#cbd5e1', headerText: '#1e293b', anchorBg: '#e6ecf3', bufferBg: '#fef7e6', defenseBg: '#f1f5f9' },
+        beige: { accent: '#8c6d4f', accentBg: '#f7f2ec', stripe: '#faf7f3', border: '#e0d4c6', headerText: '#4a3726', anchorBg: '#efe6dc', bufferBg: '#fef7e6', defenseBg: '#f7f3ee' }
+      };
+
+      const PDF_FONTS = {
+        sm: { title: 3.7, sub: 2.35, time: 2.5, text: 2.55, def: 2.35 },
+        md: { title: 4.1, sub: 2.55, time: 2.8, text: 2.85, def: 2.55 },
+        lg: { title: 4.4, sub: 2.75, time: 3.05, text: 3.1, def: 2.75 }
+      };
+
+      function wrapCanvasLines(ctx, text, maxW, maxLines) {
+        const rawParas = String(text || '').split(/\r?\n/);
+        const out = [];
+        for (const para of rawParas) {
+          let line = '';
+          for (const ch of para) {
+            const test = line + ch;
+            if (ctx.measureText(test).width > maxW && line) {
+              out.push(line);
+              line = ch;
+              if (maxLines && out.length >= maxLines) return out;
+            } else {
+              line = test;
+            }
+          }
+          out.push(line);
+          if (maxLines && out.length >= maxLines) return out;
+        }
+        return out;
+      }
+
+      function fillRoundRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function renderCardToCanvas(ctx, sideData, ox, oy, S, th, fs) {
+        const fontFam = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif';
+        const cardW = 116 * S;
+        const cardH = 192 * S;
+        const padX = 5 * S;
+        const padTop = 4.5 * S;
+        const padBot = 4.2 * S;
+        const innerX = ox + padX;
+        const innerW = cardW - padX * 2;
+        let y = oy + padTop;
+
+        // Header box
+        const hasSub = Boolean(sideData.subtitle && sideData.subtitle.trim());
+        const headH = (hasSub ? 12.2 : 8.5) * S;
+        ctx.fillStyle = th.accentBg;
+        fillRoundRect(ctx, innerX, y, innerW, headH, 1.6 * S);
+        ctx.strokeStyle = th.accent;
+        ctx.lineWidth = 0.5 * S;
+        ctx.beginPath();
+        ctx.moveTo(innerX, y + headH);
+        ctx.lineTo(innerX + innerW, y + headH);
+        ctx.stroke();
+
+        ctx.fillStyle = th.headerText;
+        ctx.font = `700 ${fs.title * S}px ${fontFam}`;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(sideData.title || ''), innerX + 3 * S, y + 2.2 * S, innerW - 26 * S);
+
+        ctx.fillStyle = th.accent;
+        ctx.font = `600 ${2.2 * S}px ${fontFam}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${sideData.wake || ''} - ${sideData.bed || ''}`, innerX + innerW - 3 * S, y + 3.0 * S);
+        ctx.textAlign = 'left';
+
+        if (hasSub) {
+          ctx.fillStyle = '#475569';
+          ctx.font = `400 ${fs.sub * S}px ${fontFam}`;
+          ctx.fillText(String(sideData.subtitle || ''), innerX + 3 * S, y + 7.4 * S, innerW - 6 * S);
+        }
+
+        y += headH + 2.2 * S;
+
+        // Measure defense box at bottom
+        ctx.font = `400 ${fs.def * S}px ${fontFam}`;
+        const defLines = wrapCanvasLines(ctx, sideData.defenseBody || '', innerW - 6.5 * S, 6);
+        const hasReset = Boolean(sideData.resetNote && sideData.resetNote.trim());
+        const resetLines = hasReset ? wrapCanvasLines(ctx, sideData.resetNote, innerW - 6.5 * S, 2) : [];
+        const defLineH = fs.def * 1.38 * S;
+        const defH = (2.0 + 3.4 + 2.0) * S + Math.max(1, defLines.length) * defLineH + (hasReset ? (2.6 * S + resetLines.length * defLineH) : 0);
+
+        const defY = oy + cardH - padBot - defH;
+        const schedY = y;
+        const schedH = Math.max(20 * S, defY - 2.2 * S - schedY);
+
+        // Schedule rows
+        const slots = sideData.slots && sideData.slots.length ? sideData.slots : [{ time: '', text: '', type: 'normal' }];
+        const rowH = schedH / slots.length;
+
+        slots.forEach((slot, idx) => {
+          const ry = schedY + idx * rowH;
+          const type = slot.type || 'normal';
+          if (type === 'anchor') {
+            ctx.fillStyle = th.anchorBg;
+            ctx.fillRect(innerX, ry, innerW, rowH);
+          } else if (type === 'buffer') {
+            ctx.fillStyle = th.bufferBg;
+            ctx.fillRect(innerX, ry, innerW, rowH);
+          } else if (idx % 2 === 1) {
+            ctx.fillStyle = th.stripe;
+            ctx.fillRect(innerX, ry, innerW, rowH);
+          }
+
+          // Row divider
+          ctx.strokeStyle = th.border;
+          ctx.lineWidth = 0.2 * S;
+          ctx.beginPath();
+          ctx.moveTo(innerX, ry);
+          ctx.lineTo(innerX + innerW, ry);
+          ctx.stroke();
+
+          // Time
+          ctx.fillStyle = th.headerText;
+          ctx.font = `700 ${fs.time * S}px ${fontFam}`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'right';
+          ctx.fillText(String(slot.time || ''), innerX + 13.2 * S, ry + rowH / 2);
+
+          // Badge on right if anchor/buffer
+          const hasTag = type === 'anchor' || type === 'buffer';
+          const tagW = hasTag ? (type === 'buffer' ? 7.6 * S : 5.4 * S) : 0;
+          if (hasTag) {
+            const tagH = 3.5 * S;
+            const tx = innerX + innerW - 2 * S - tagW;
+            const ty = ry + (rowH - tagH) / 2;
+            ctx.fillStyle = type === 'anchor' ? th.accent : '#f59e0b';
+            fillRoundRect(ctx, tx, ty, tagW, tagH, 0.9 * S);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `700 ${2.05 * S}px ${fontFam}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(type === 'anchor' ? '軸' : '余白', tx + tagW / 2, ty + tagH / 2 + 0.1 * S);
+          }
+
+          // Slot text
+          ctx.fillStyle = '#1e293b';
+          ctx.font = `${type === 'anchor' ? '700' : '400'} ${fs.text * S}px ${fontFam}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          const textX = innerX + 15.6 * S;
+          const textMaxW = innerW - 17.8 * S - (hasTag ? tagW + 2 * S : 0);
+          const tLines = wrapCanvasLines(ctx, slot.text || '', textMaxW, 2);
+          if (tLines.length === 1) {
+            ctx.fillText(tLines[0], textX, ry + rowH / 2);
+          } else {
+            const lh = fs.text * 1.22 * S;
+            ctx.fillText(tLines[0], textX, ry + rowH / 2 - lh / 2);
+            ctx.fillText(tLines[1], textX, ry + rowH / 2 + lh / 2);
+          }
+        });
+
+        // Schedule bottom border
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 0.25 * S;
+        ctx.beginPath();
+        ctx.moveTo(innerX, schedY + schedH);
+        ctx.lineTo(innerX + innerW, schedY + schedH);
+        ctx.stroke();
+
+        // Defense & Reset box
+        ctx.fillStyle = th.defenseBg;
+        fillRoundRect(ctx, innerX, defY, innerW, defH, 1.2 * S);
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 0.3 * S;
+        ctx.strokeRect(innerX, defY, innerW, defH);
+        ctx.fillStyle = th.accent;
+        ctx.fillRect(innerX, defY, 1.1 * S, defH);
+
+        let dy = defY + 2.0 * S;
+        ctx.fillStyle = th.headerText;
+        ctx.font = `700 ${2.45 * S}px ${fontFam}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(sideData.defenseTitle || '【守り】最低限ルール'), innerX + 3.0 * S, dy, innerW - 5 * S);
+        dy += 3.4 * S;
+
+        ctx.fillStyle = '#334155';
+        ctx.font = `400 ${fs.def * S}px ${fontFam}`;
+        defLines.forEach(line => {
+          ctx.fillText(line, innerX + 3.0 * S, dy);
+          dy += defLineH;
+        });
+
+        if (hasReset) {
+          dy += 1.0 * S;
+          ctx.save();
+          ctx.strokeStyle = th.border;
+          ctx.lineWidth = 0.25 * S;
+          ctx.setLineDash([1.2 * S, 1.0 * S]);
+          ctx.beginPath();
+          ctx.moveTo(innerX + 2.8 * S, dy);
+          ctx.lineTo(innerX + innerW - 2.8 * S, dy);
+          ctx.stroke();
+          ctx.restore();
+          dy += 1.2 * S;
+          ctx.fillStyle = th.headerText;
+          ctx.font = `600 ${fs.def * S}px ${fontFam}`;
+          resetLines.forEach(line => {
+            ctx.fillText(line, innerX + 3.0 * S, dy);
+            dy += defLineH;
+          });
+        }
+      }
+
+      function buildPdfFromJpeg(jpegBytes, imgW, imgH) {
+        const enc = new TextEncoder();
+        const parts = [];
+        const offsets = [0];
+        let pos = 0;
+        const pushStr = s => { const b = enc.encode(s); parts.push(b); pos += b.length; };
+        const pushBytes = b => { parts.push(b); pos += b.length; };
+        const startObj = n => { offsets[n] = pos; pushStr(`${n} 0 obj\n`); };
+
+        // A4 landscape in PDF points: 297mm x 210mm = 841.89 x 595.28 pt
+        const ptW = '841.89';
+        const ptH = '595.28';
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+        startObj(1);
+        pushStr('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        startObj(2);
+        pushStr('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        startObj(3);
+        pushStr(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+        startObj(4);
+        pushStr(`<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+        pushBytes(jpegBytes);
+        pushStr('\nendstream\nendobj\n');
+        const contentStr = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im0 Do\nQ\n`;
+        startObj(5);
+        pushStr(`<< /Length ${contentStr.length} >>\nstream\n${contentStr}endstream\nendobj\n`);
+
+        const xrefPos = pos;
+        pushStr('xref\n0 6\n0000000000 65535 f \n');
+        for (let i = 1; i <= 5; i++) {
+          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+        const total = parts.reduce((acc, b) => acc + b.length, 0);
+        const out = new Uint8Array(total);
+        let cur = 0;
+        for (const b of parts) { out.set(b, cur); cur += b.length; }
+        return out;
+      }
+
+      async function exportA4Pdf() {
+        showToast('A4 PDFを作成中...');
+        try {
+          const S = 8; // 8 px/mm (~203 DPI): crisp & safe for iOS Canvas memory
+          const W = 297 * S;
+          const H = 210 * S;
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, W, H);
+
+          const th = PDF_THEMES[state.theme] || PDF_THEMES.ice;
+          const fs = PDF_FONTS[state.fontSize] || PDF_FONTS.md;
+          const pairX = 32.5 * S;
+          const pairY = 9 * S;
+          const pairW = 232 * S;
+          const pairH = 192 * S;
+
+          // Draw front (left) and back (right) cards
+          renderCardToCanvas(ctx, state.front, pairX, pairY, S, th, fs);
+          renderCardToCanvas(ctx, state.back, pairX + 116 * S, pairY, S, th, fs);
+
+          // Outer dashed cut line
+          ctx.save();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 0.35 * S;
+          ctx.setLineDash([1.6 * S, 1.2 * S]);
+          ctx.strokeRect(pairX, pairY, pairW, pairH);
+          ctx.restore();
+
+          // Corner crop marks
+          const cm = 5 * S;
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 0.3 * S;
+          const drawCorner = (cx, cy, dx, dy) => {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + dy * cm);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx + dx * cm, cy);
+            ctx.stroke();
+          };
+          drawCorner(pairX, pairY, -1, -1);
+          drawCorner(pairX + pairW, pairY, 1, -1);
+          drawCorner(pairX, pairY + pairH, -1, 1);
+          drawCorner(pairX + pairW, pairY + pairH, 1, 1);
+
+          // Center fold line & label
+          const midX = pairX + 116 * S;
+          ctx.save();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 0.45 * S;
+          ctx.setLineDash([2.0 * S, 1.4 * S]);
+          ctx.beginPath();
+          ctx.moveTo(midX, pairY - 5 * S);
+          ctx.lineTo(midX, pairY + pairH + 5 * S);
+          ctx.stroke();
+          ctx.restore();
+
+          const foldLabel = 'ここで山折り（折り返し線）';
+          ctx.font = `700 ${2.3 * S}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
+          const flW = ctx.measureText(foldLabel).width + 3.2 * S;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(midX - flW / 2, 1.8 * S, flW, 3.4 * S);
+          ctx.fillStyle = '#334155';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(foldLabel, midX, 2.2 * S);
+
+          // Footer note
+          ctx.fillStyle = '#64748b';
+          ctx.font = `400 ${2.2 * S}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('A4横・100%印刷用 ／ 外枠の破線でカット → 中央の破線で山折り → ラミネート（116×192mm）', W / 2, H - 2.2 * S);
+
+          const jpegBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+          const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+          const pdfBytes = buildPdfFromJpeg(jpegBytes, W, H);
+          const pdfFile = new File([pdfBytes], 'jibun-schedule-A4.pdf', { type: 'application/pdf' });
+
+          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            try {
+              await navigator.share({ files: [pdfFile], title: '手帳スケジュール（A4）' });
+              showToast('PDFを出力しました');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+
+          const url = URL.createObjectURL(pdfFile);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'jibun-schedule-A4.pdf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('A4 PDFをダウンロードしました');
+        } catch (err) {
+          showToast('PDF作成に失敗しました：' + (err && err.message ? err.message : ''));
+        }
       }
 
       function syncSideTimes(side) {
@@ -1939,6 +2310,7 @@
           btn.addEventListener('click', () => { state.fontSize = btn.dataset.font; saveState(); renderStep4(); });
         });
 
+        document.getElementById('btn-step4-pdf').addEventListener('click', exportA4Pdf);
         document.getElementById('btn-step4-preview').addEventListener('click', openPreview);
         document.getElementById('btn-step4-print').addEventListener('click', triggerPrint);
         document.getElementById('btn-swap-sides').addEventListener('click', () => {
@@ -1947,6 +2319,7 @@
         });
 
         document.getElementById('btn-close-preview').addEventListener('click', closePreview);
+        document.getElementById('btn-preview-pdf').addEventListener('click', exportA4Pdf);
         document.getElementById('btn-preview-print').addEventListener('click', triggerPrint);
         document.getElementById('btn-preview-swap').addEventListener('click', () => {
           const tmp = state.front; state.front = state.back; state.back = tmp;
